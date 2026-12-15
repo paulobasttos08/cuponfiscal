@@ -75,7 +75,7 @@ function ver(){
  const corpo=`<div class="av">NOTA PROMISSÓRIA<br>COMPROVANTE DE VENDA</div><p class="c">CNPJ: ${esc(d.cnpj||'')}<br>I.E.: ${esc(d.ie||'')}<br><b>${esc(d.posto||'Nome do posto')}</b><br>${esc(d.end)}<br>${esc(d.cid||'')}<br>Não é documento fiscal<br>${quando}</p><hr>
  <table><tr><th>DESCRIÇÃO</th><th>QTDE</th><th>PREÇO</th><th>TOTAL</th></tr>${itensDe(d).filter(i=>i.n||i.q).map(i=>`<tr><td>${esc(i.n)}</td><td>${(+i.q).toLocaleString('pt-BR',{maximumFractionDigits:3})}</td><td>${dec(i.v)}</td><td>${dec(i.q*i.v)}</td></tr>`).join('')}</table><hr>${linha('Subtotal',brl(sobra(d)))}${linha('Desconto',brl(+d.desc))}
  <b>${linha('TOTAL',brl(total(d)))}</b>${linha('Pagamento',d.pg)}<hr>
- ${linha('Placa',esc(d.placa.toUpperCase()))}${linha('KM',esc(d.km))} <p>Pagarei por esta nota promissória a ${esc(d.posto)}, CNPJ ${esc(d.cnpj)}, ou à sua ordem, a quantia de ${brl(total(d))} em moeda corrente, em ${esc(d.cid)}, à vista.</p><p>CLIENTE: ${esc(d.cli||'')}<br>CNPJ/CPF: ${esc(d.doc||'')}</p><p class="c">_______________________<br>Assinatura do cliente</p>`;
+ ${linha('PLACA: '+esc(d.placa.toUpperCase()),'KM: '+esc(d.km))} <p>Pagarei por esta nota promissória a ${esc(d.posto)}, CNPJ ${esc(d.cnpj)}, ou à sua ordem, a quantia de ${brl(total(d))} em moeda corrente, em ${esc(d.cid)}, à vista.</p><p>CLIENTE: ${esc(d.cli||'')}<br>CNPJ/CPF: ${esc(d.doc||'')}</p><p class="c">_______________________<br>Assinatura do cliente</p>`;
  $('vias').innerHTML=['1ª via - Cliente','2ª via - Posto'].map(v=>`<div class="via">${corpo}<div class="c">${v}</div></div>`).join('');
 }
 function listar(){
