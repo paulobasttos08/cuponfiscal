@@ -49,8 +49,7 @@ main{display:block;padding:0;margin:0;max-width:none}
 <label>KM<input id="km" type="number" min="0"></label>
 <label class="w">Pagamento<select id="pg"><option>Dinheiro</option><option>Pix</option><option>Débito</option><option>Crédito</option><option>A prazo</option></select></label>
 <button type="button" id="salvar">Salvar no histórico</button>
-<button type="button" id="imp">Imprimir 1ª e 2ª via (cortando cada uma)</button>
-<button type="button" id="imp1">Só 1ª via</button><button type="button" id="imp2">Só 2ª via</button>
+<button type="button" id="imp">Imprimir</button>
 <button type="button" id="novo" class="w">Novo comprovante</button>
 </form>
 <div id="vias"></div>
@@ -77,7 +76,7 @@ function ver(){
  const corpo=`<div class="av">NOTA PROMISSÓRIA<br>COMPROVANTE DE VENDA</div><p class="c">CNPJ: ${esc(d.cnpj||'')}<br>I.E.: ${esc(d.ie||'')}<br><b>${esc(d.posto||'Nome do posto')}</b><br>${esc(d.end)}<br>${esc(d.cid||'')}<br>Não é documento fiscal<br>${quando}</p><hr>
  <table><tr><th>DESCRIÇÃO</th><th>QTDE</th><th>PREÇO</th><th>TOTAL</th></tr>${itensDe(d).filter(i=>i.n||i.q).map(i=>`<tr><td>${esc(i.n)}</td><td>${(+i.q).toLocaleString('pt-BR',{maximumFractionDigits:3})}</td><td>${dec(i.v)}</td><td>${dec(i.q*i.v)}</td></tr>`).join('')}</table><hr>${linha('Subtotal',brl(sobra(d)))}${linha('Desconto',brl(+d.desc))}
  <b>${linha('TOTAL',brl(total(d)))}</b>${linha('Pagamento',d.pg)}<hr>
-  <p>Pagarei por esta nota promissória a ${esc(d.posto)}, CNPJ ${esc(d.cnpj)}, ou à sua ordem, a quantia de ${brl(total(d))} em moeda corrente, em ${esc(d.cid)}, à vista.</p>${[['CLIENTE',d.cli],['CNPJ/CPF',d.doc]].filter(x=>x[1].trim()).map(x=>x[0]+': '+esc(x[1])).join('<br>').replace(/^(.+)$/,'<p>$1</p>')}${[['PLACA',d.placa.toUpperCase()],['KM',d.km]].filter(x=>x[1].trim()).map(x=>x[0]+': '+esc(x[1])).join('<br>').replace(/^(.+)$/,'<p>$1</p>')}<p class="c">_______________________<br>Assinatura do cliente</p>`;
+  <p>Pagarei por esta nota promissória a ${esc(d.posto)}, CNPJ ${esc(d.cnpj)}, ou à sua ordem, a quantia de ${brl(total(d))} em moeda corrente, em ${esc(d.cid)}, à vista.</p>${[['CLIENTE',d.cli],['CNPJ/CPF',d.doc]].filter(x=>x[1].trim()).map(x=>x[0]+': '+esc(x[1])).join('<br>').replace(/^(.+)$/,'<p>$1</p>')}${[['PLACA',d.placa.toUpperCase()],['KM',d.km]].filter(x=>x[1].trim()).map(x=>x[0]+': '+esc(x[1])).join('<br>').replace(/^(.+)$/,'<p>$1</p>')}<p class="c" style="margin-top:16mm">_______________________<br>Assinatura do cliente</p>`;
  $('vias').innerHTML=['1ª via - Cliente','2ª via - Posto'].map((v,i)=>`<div class="via v${i+1}">${corpo}<div class="c">${v}</div></div>`).join('');
 }
 function listar(){
@@ -98,10 +97,7 @@ $('add').onclick=()=>{itens.push(vazio());itensForm();data=null;ver()};
 $('itens').onclick=e=>{if(e.target.tagName==='BUTTON'){itens.splice(e.target.parentNode.dataset.x,1);itensForm();data=null;ver()}};
 $('salvar').onclick=salvar;
 $('busca').oninput=listar;
-const imprimir=n=>new Promise(r=>{document.body.className='p'+n;ver();const f=()=>{removeEventListener('afterprint',f);document.body.className='';r()};addEventListener('afterprint',f);setTimeout(()=>window.print(),150)});
-$('imp').onclick=async()=>{salvar();await imprimir(1);await new Promise(r=>setTimeout(r,800));await imprimir(2)};
-$('imp1').onclick=()=>{salvar();imprimir(1)};
-$('imp2').onclick=()=>{salvar();imprimir(2)};
+$('imp').onclick=()=>{salvar();ver();window.print()};
 setInterval(ver,15000);
 $('novo').onclick=()=>{K.slice(5,10).forEach(k=>$(k).value='');itens=[vazio()];itensForm();data=null;ver()};
 $('hist').onclick=e=>{const x=e.target.dataset.del;if(x!==undefined){if(confirm('Excluir esta venda?')){hist.splice(x,1);gravar();listar()}return}const h=hist[e.target.dataset.i];if(h){K.forEach(k=>$(k).value=h[k]||'');itens=itensDe(h).map(i=>({...i}));itensForm();data=h.data;ver()}};
