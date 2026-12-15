@@ -19,7 +19,9 @@ button{cursor:pointer;font-weight:600;color:#0b6e5a;border-color:#0b6e5a}
 #hist{width:100%}#hist button{margin-top:6px;text-align:left;font-weight:400}
 .it{display:grid;grid-template-columns:1fr 70px 80px 36px;gap:6px;margin-bottom:6px}
 table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:right;padding:1px 0 1px 4px;vertical-align:top}th:first-child,td:first-child{text-align:left;padding-left:0;width:42%}
+#prev{overflow-x:auto}#prev table{font:12px system-ui;width:100%;border-collapse:collapse}#prev td,#prev th{border:1px solid #aabbb5;padding:3px 5px;text-align:left}#prev select{padding:3px}
 @media print{
+#cad{display:none!important}
 body.p1 .v2,body.p2 .v1{display:none!important}
 @page{size:80mm auto;margin:0}
 html,body{background:#fff;width:80mm;margin:0;padding:0}
@@ -43,13 +45,21 @@ main{display:block;padding:0;margin:0;max-width:none}
 <div id="itens" class="w"></div>
 <button type="button" id="add" class="w">Adicionar produto</button>
 <datalist id="prods"><option value="Diesel S10"><option value="Diesel S500"><option value="Gasolina comum"><option value="Gasolina aditivada"><option value="Etanol"><option value="Arla 32"><option value="Óleo lubrificante"><option value="Aditivo de radiador"><option value="Fluido de freio"><option value="Filtro de óleo"><option value="Filtro de combustível"><option value="Água mineral"><option value="Refrigerante"></datalist>
-<label class="w">Cliente<input id="cli"></label><label>CNPJ/CPF<input id="doc"></label>
-<label>Placa<input id="placa" maxlength="8"></label>
+<datalist id="clis"></datalist><datalist id="placas"></datalist>
+<label class="w">Cliente<input id="cli" list="clis" autocomplete="off"></label><label>CNPJ/CPF<input id="doc"></label>
+<label>Placa<input id="placa" maxlength="8" list="placas" autocomplete="off"></label>
 <label>Desconto (R$)<input id="desc" type="number" step="0.01" min="0"></label>
 <label>KM<input id="km" type="number" min="0"></label>
 <label class="w">Pagamento<select id="pg"><option>Dinheiro</option><option>Pix</option><option>Débito</option><option>Crédito</option><option>A prazo</option></select></label>
 <button type="button" id="salvar">Salvar no histórico</button>
 <button type="button" id="imp">Imprimir</button>
+<details class="w" id="cad"><summary><b>Cadastros: importar clientes e produtos</b></summary>
+<p style="font-size:13px;margin:6px 0">Arquivos aceitos: Excel (.xlsx, .xls), CSV ou PDF com texto. Os dados ficam salvos neste navegador.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+<button type="button" id="impc">Importar clientes</button><button type="button" id="impp">Importar produtos</button>
+<button type="button" id="limc">Apagar clientes</button><button type="button" id="limp">Apagar produtos</button></div>
+<input type="file" id="arq" accept=".xlsx,.xls,.csv,.txt,.pdf" hidden>
+<p id="cadinfo" style="font-size:13px"></p><div id="prev"></div></details>
 <button type="button" id="novo" class="w">Novo comprovante</button>
 </form>
 <div id="vias"></div>
@@ -92,7 +102,11 @@ function salvar(){
  if(!hist.some(h=>JSON.stringify(h)===j)){hist.unshift(v);gravar()}
  listar();ver();
 }
-$('f').oninput=e=>{const k=e.target.dataset.k;if(k)itens[e.target.parentNode.dataset.x][k]=e.target.value;data=null;ver()};
+$('f').oninput=e=>{const k=e.target.dataset.k;
+ if(k){const it=itens[e.target.parentNode.dataset.x];it[k]=e.target.value;
+  if(k==='n'){const pr=produtos.find(p=>norm(p.nome)===norm(e.target.value));if(pr&&pr.preco!==''&&!it.v){it.v=pr.preco;e.target.parentNode.querySelector('[data-k=v]').value=pr.preco}}}
+ if(e.target.id==='cli'){const c=acharCliente(e.target.value);placasDe(c);if(c){if(c.doc)$('doc').value=c.doc;if(c.placas[0]&&!$('placa').value)$('placa').value=c.placas[0]}}
+ data=null;ver()};
 $('add').onclick=()=>{itens.push(vazio());itensForm();data=null;ver()};
 $('itens').onclick=e=>{if(e.target.tagName==='BUTTON'){itens.splice(e.target.parentNode.dataset.x,1);itensForm();data=null;ver()}};
 $('salvar').onclick=salvar;
@@ -101,6 +115,141 @@ $('imp').onclick=()=>{salvar();ver();window.print()};
 setInterval(ver,15000);
 $('novo').onclick=()=>{K.slice(5,10).forEach(k=>$(k).value='');itens=[vazio()];itensForm();data=null;ver()};
 $('hist').onclick=e=>{const x=e.target.dataset.del;if(x!==undefined){if(confirm('Excluir esta venda?')){hist.splice(x,1);gravar();listar()}return}const h=hist[e.target.dataset.i];if(h){K.forEach(k=>$(k).value=h[k]||'');itens=itensDe(h).map(i=>({...i}));itensForm();data=h.data;ver()}};
+
+/* ===== Cadastros: clientes e produtos ===== */
+const lerLS=(k)=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
+let clientes=lerLS('abast_clientes'),produtos=lerLS('abast_produtos');
+const quando=k=>{try{return localStorage.getItem(k+'_data')||''}catch(e){return''}};
+const marca=k=>{try{localStorage.setItem(k+'_data',new Date().toLocaleString('pt-BR'))}catch(e){}};
+const gravarLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('Não foi possível salvar neste navegador (espaço cheio ou bloqueado).');return false}};
+const PADRAO=['Diesel S10','Diesel S500','Gasolina comum','Gasolina aditivada','Etanol','Arla 32','Óleo lubrificante','Aditivo de radiador','Fluido de freio','Filtro de óleo','Filtro de combustível','Água mineral','Refrigerante'];
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function atualizaListas(){
+ const nomes=[...new Set([...produtos.map(p=>p.nome),...PADRAO])];
+ $('prods').innerHTML=nomes.map(n=>`<option value="${esc(n)}">`).join('');
+ $('clis').innerHTML=clientes.map(c=>`<option value="${esc(c.nome)}">`).join('');
+ const dc=quando('abast_clientes'),dp=quando('abast_produtos');
+ $('cadinfo').innerHTML=`<b>Clientes:</b> ${clientes.length} cadastrado(s) · ${dc?'atualizado em '+dc:'nunca atualizado'}<br><b>Produtos:</b> ${produtos.length} cadastrado(s) · ${dp?'atualizado em '+dp:'nunca atualizado'}`;
+}
+function placasDe(c){$('placas').innerHTML=(c&&c.placas||[]).map(x=>`<option value="${esc(x)}">`).join('')}
+function acharCliente(nome){const n=norm(nome);return n&&clientes.find(c=>norm(c.nome)===n)}
+
+function paraNumero(t){
+ let x=String(t||'').replace(/R\$|\s/g,'');
+ if(!/\d/.test(x))return NaN;
+ x=x.includes(',')?x.replace(/\./g,'').replace(',','.'):x;
+ return parseFloat(x.replace(/[^\d.\-]/g,''));
+}
+const ehDoc=t=>{const d=String(t||'').replace(/\D/g,'');return (d.length===11||d.length===14)&&/^[\d.\-\/\s]+$/.test(String(t).trim())};
+const ehPlaca=t=>/^[A-Za-z]{3}-?\d[A-Za-z0-9]\d{2}$/.test(String(t||'').trim());
+
+function carregaScript(src){return new Promise((ok,erro)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>erro(new Error('Não foi possível carregar a biblioteca. Verifique a internet.'));document.head.appendChild(e)})}
+function parseCSV(txt){
+ const l1=txt.split(/\r?\n/)[0]||'';
+ const sep=[';','\t',','].map(c=>[c,l1.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+ const linhas=[];let cel='',lin=[],asp=false;
+ for(let i=0;i<txt.length;i++){const c=txt[i];
+  if(asp){if(c==='"'){if(txt[i+1]==='"'){cel+='"';i++}else asp=false}else cel+=c}
+  else if(c==='"')asp=true;
+  else if(c===sep){lin.push(cel);cel=''}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;lin.push(cel);cel='';linhas.push(lin);lin=[]}
+  else cel+=c}
+ if(cel||lin.length){lin.push(cel);linhas.push(lin)}
+ return linhas;
+}
+async function lerArquivo(f){
+ const nome=f.name.toLowerCase(),buf=await f.arrayBuffer();
+ if(/\.(csv|txt)$/.test(nome)){
+  let t=new TextDecoder('utf-8').decode(buf);
+  if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(buf);
+  return parseCSV(t.replace(/^\uFEFF/,''));
+ }
+ if(/\.(xlsx|xls)$/.test(nome)){
+  if(!window.XLSX)await carregaScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const wb=XLSX.read(buf,{type:'array'});
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+ }
+ if(/\.pdf$/.test(nome)){
+  if(!window.pdfjsLib){await carregaScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise,linhas=[];
+  for(let n=1;n<=pdf.numPages;n++){
+   const tc=await(await pdf.getPage(n)).getTextContent();
+   const por={};
+   tc.items.filter(i=>i.str.trim()).forEach(i=>{const y=Math.round(i.transform[5]/3);(por[y]=por[y]||[]).push({x:i.transform[4],w:i.width,t:i.str})});
+   Object.keys(por).map(Number).sort((a,b)=>b-a).forEach(y=>{
+    const its=por[y].sort((a,b)=>a.x-b.x),cels=[];let fim=null;
+    its.forEach(i=>{if(fim!==null&&i.x-fim<6)cels[cels.length-1]+=(/\s$/.test(cels[cels.length-1])||/^\s/.test(i.t)?'':' ')+i.t;else cels.push(i.t);fim=i.x+i.w});
+    linhas.push(cels.map(c=>c.trim()))});
+  }
+  if(!linhas.length)throw new Error('Este PDF não tem texto selecionável (parece escaneado). Use Excel ou CSV.');
+  return linhas;
+ }
+ throw new Error('Formato não suportado. Use Excel, CSV ou PDF.');
+}
+
+const PAPEIS={cliente:[['nome','Nome'],['doc','CNPJ/CPF'],['placa','Placa']],produto:[['nome','Produto'],['preco','Preço']]};
+let imp=null;
+function adivinha(tipo,linhas){
+ const cab=linhas[0]||[];
+ const temCab=cab.length&&cab.filter(c=>/\d/.test(c)).length<=cab.length/3;
+ const dados=linhas.slice(temCab?1:0),n=Math.max(...linhas.slice(0,20).map(l=>l.length),0),papeis=Array(n).fill('');
+ const regras=tipo==='cliente'?[['doc',/cnpj|cpf|doc/],['placa',/placa/],['nome',/nome|cliente|raz[aã]o|fantasia/]]:[['preco',/pre[cç]o|valor|unit/],['nome',/produto|descri|nome|item/]];
+ for(let c=0;c<n;c++){const h=norm(cab[c]);if(temCab){const r=regras.find(r=>r[1].test(h));if(r&&!papeis.includes(r[0]))papeis[c]=r[0]}}
+ const amostra=c=>dados.slice(0,15).map(l=>l[c]).filter(Boolean);
+ for(let c=0;c<n;c++){if(papeis[c])continue;const a=amostra(c);if(!a.length)continue;
+  const pct=f=>a.filter(f).length/a.length;
+  let r='';
+  if(tipo==='cliente'){if(pct(ehDoc)>.6)r='doc';else if(pct(ehPlaca)>.6)r='placa';else if(pct(x=>!/^[\d\s.,\-\/R$]+$/.test(x))>.6)r='nome'}
+  else{if(pct(x=>!isNaN(paraNumero(x))&&/^[\sR$\d.,]+$/.test(x))>.8)r='preco';else if(pct(x=>/[A-Za-zÀ-ú]/.test(x))>.6)r='nome'}
+  if(r&&!papeis.includes(r))papeis[c]=r}
+ return{linhas,papeis,temCab};
+}
+function mostraPrevia(){
+ const{tipo,linhas,papeis,temCab}=imp,n=papeis.length,ini=temCab?1:0;
+ const opts=sel=>`<option value="">Ignorar</option>`+PAPEIS[tipo].map(p=>`<option value="${p[0]}"${p[0]===sel?' selected':''}>${p[1]}</option>`).join('');
+ $('prev').innerHTML=`<p style="font-size:13px"><b>Confira as colunas</b> (${linhas.length-ini} linhas encontradas). Escolha o que é cada coluna:</p>
+ <table><tr>${papeis.map((p,c)=>`<th><select data-c="${c}">${opts(p)}</select></th>`).join('')}</tr>
+ ${linhas.slice(0,6).map((l,i)=>`<tr${i<ini?' style="opacity:.55"':''}>${Array.from({length:n},(_,c)=>`<td>${esc(l[c]||'')}</td>`).join('')}</tr>`).join('')}</table>
+ <label style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="temcab" style="width:auto"${temCab?' checked':''}> A primeira linha é cabeçalho</label>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" id="okimp">Importar</button><button type="button" id="cancimp">Cancelar</button></div>`;
+}
+function concluirImportacao(){
+ const{tipo,linhas,papeis}=imp,ini=$('temcab').checked?1:0,col=r=>papeis.indexOf(r);
+ if(col('nome')<0){alert('Escolha qual coluna é o '+(tipo==='cliente'?'Nome':'Produto')+'.');return}
+ let novos=0,atual=0;
+ linhas.slice(ini).forEach(l=>{
+  const nome=String(l[col('nome')]||'').trim();if(!nome)return;
+  if(tipo==='cliente'){
+   const doc=col('doc')>=0?String(l[col('doc')]||'').trim():'',placa=col('placa')>=0?String(l[col('placa')]||'').trim().toUpperCase():'';
+   let c=clientes.find(x=>(doc&&x.doc&&x.doc.replace(/\D/g,'')===doc.replace(/\D/g,''))||(!doc&&norm(x.nome)===norm(nome)));
+   if(c){atual++;if(doc&&!c.doc)c.doc=doc}else{c={nome,doc,placas:[]};clientes.push(c);novos++}
+   if(placa&&!c.placas.includes(placa))c.placas.push(placa);
+  }else{
+   const pr=col('preco')>=0?paraNumero(l[col('preco')]):NaN,preco=isNaN(pr)?'':pr;
+   const p=produtos.find(x=>norm(x.nome)===norm(nome));
+   if(p){atual++;if(preco!=='')p.preco=preco}else{produtos.push({nome,preco});novos++}
+  }});
+ if(gravarLS(tipo==='cliente'?'abast_clientes':'abast_produtos',tipo==='cliente'?clientes:produtos))marca(tipo==='cliente'?'abast_clientes':'abast_produtos');
+ atualizaListas();imp=null;$('prev').innerHTML=`<p><b>Pronto:</b> ${novos} novo(s) e ${atual} atualizado(s).</p>`;
+}
+let tipoImp='';
+const abrir=t=>{tipoImp=t;$('arq').value='';$('arq').click()};
+$('impc').onclick=()=>abrir('cliente');
+$('impp').onclick=()=>abrir('produto');
+$('arq').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ $('prev').innerHTML='<p>Lendo arquivo...</p>';
+ try{const linhas=(await lerArquivo(f)).filter(l=>l.some(c=>String(c).trim()));
+  if(!linhas.length)throw new Error('Nenhum dado encontrado no arquivo.');
+  imp={tipo:tipoImp,...adivinha(tipoImp,linhas)};mostraPrevia();
+ }catch(err){$('prev').innerHTML=`<p style="color:#b00020">${esc(err.message||err)}</p>`}
+};
+$('prev').onchange=e=>{if(e.target.dataset.c!==undefined&&imp){imp.papeis[+e.target.dataset.c]=e.target.value}};
+$('prev').onclick=e=>{if(e.target.id==='okimp')concluirImportacao();if(e.target.id==='cancimp'){imp=null;$('prev').innerHTML=''}};
+$('limc').onclick=()=>{if(confirm('Apagar todos os clientes cadastrados?')){clientes=[];gravarLS('abast_clientes',clientes);marca('abast_clientes');placasDe(null);atualizaListas()}};
+$('limp').onclick=()=>{if(confirm('Apagar todos os produtos cadastrados?')){produtos=[];gravarLS('abast_produtos',produtos);marca('abast_produtos');atualizaListas()}};
+atualizaListas();
+
 itens=[vazio()];itensForm();listar();ver();
 </script>
 </body>
