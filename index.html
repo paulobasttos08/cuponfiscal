@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprovante de Abastecimento</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e4e9e7;color:#14231f;font:15px system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:16px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+form{flex:1 1 320px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+h1,h2,.w{grid-column:1/-1;margin:0;width:100%}h1{font-size:21px}h2{font-size:16px}
+label{display:grid;gap:3px;font-size:13px}
+input,select,button{font:inherit;padding:8px;border:1px solid #aabbb5;border-radius:6px;width:100%;min-width:0;background:#fff;color:#14231f}
+button{cursor:pointer;font-weight:600;color:#0b6e5a;border-color:#0b6e5a}
+#vias{flex:0 1 320px;margin:auto}
+.via{background:#fff;color:#000;font:12px/1.5 "Courier New",monospace;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+.c{text-align:center}.r{display:flex;justify-content:space-between;gap:8px}hr{border:0;border-top:1px dashed #555}
+.av{border:2px solid #000;text-align:center;font-weight:700;padding:3px}
+#hist{width:100%}#hist button{margin-top:6px;text-align:left;font-weight:400}
+.it{display:grid;grid-template-columns:1fr 70px 80px 36px;gap:6px;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:right;padding:1px 0 1px 4px;vertical-align:top}th:first-child,td:first-child{text-align:left;padding-left:0;width:42%}
+@media print{body{background:#fff}form,#histbox,#hist{display:none}main{display:block;padding:0}#vias{width:76mm;margin:0}.via{break-inside:avoid;border-bottom:1px dashed #000}}
+</style>
+</head>
+<body>
+<main>
+<form id="f" onsubmit="return false">
+<h1>Comprovante de abastecimento</h1>
+<label>CNPJ<input id="cnpj" value="40.605.115/0003-96"></label><label>I.E.<input id="ie" value="68690393"></label>
+<label class="w">Nome do posto<input id="posto" value="POSTO MACAUBENSE LTDA"></label>
+<label class="w">Endereço<input id="end" value="ROD BR 242 020, SN - KM 577 5 - ÁREA RURAL DE BARREIRAS"></label>
+<label class="w">Cidade - UF<input id="cid" value="BARREIRAS - BA"></label>
+<div id="itens" class="w"></div>
+<button type="button" id="add" class="w">Adicionar produto</button>
+<datalist id="prods"><option value="Diesel S10"><option value="Diesel S500"><option value="Gasolina comum"><option value="Gasolina aditivada"><option value="Etanol"><option value="Arla 32"><option value="Óleo lubrificante"><option value="Aditivo de radiador"><option value="Fluido de freio"><option value="Filtro de óleo"><option value="Filtro de combustível"><option value="Água mineral"><option value="Refrigerante"></datalist>
+<label class="w">Cliente<input id="cli"></label><label>CNPJ/CPF<input id="doc"></label><label>Vencimento<input id="venc" type="date"></label>
+<label>Placa<input id="placa" maxlength="8"></label>
+<label>Desconto (R$)<input id="desc" type="number" step="0.01" min="0"></label>
+<label>KM<input id="km" type="number" min="0"></label>
+<label class="w">Pagamento<select id="pg"><option>Dinheiro</option><option>Pix</option><option>Débito</option><option>Crédito</option><option>A prazo</option></select></label>
+<button type="button" id="salvar">Salvar no histórico</button>
+<button type="button" id="imp">Imprimir 2 vias</button>
+<button type="button" id="novo" class="w">Novo comprovante</button>
+</form>
+<div id="vias"></div>
+<div style="width:100%" id="histbox"><h2>Histórico de vendas</h2><input id="busca" placeholder="Buscar por cliente, placa ou data"><div id="hist"></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const K=['cnpj','ie','posto','end','cid','cli','doc','venc','placa','desc','km','pg'];
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dec=v=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:3});
+const num=v=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let hist=[],data=null,itens=[];
+const vazio=()=>({n:'',q:'',v:''});
+try{hist=JSON.parse(localStorage.getItem('abast'))||[]}catch(e){}
+const ler=()=>({...Object.fromEntries(K.map(k=>[k,$(k).value])),itens:itens.map(i=>({...i}))});
+const itensDe=d=>d.itens||[{n:d.comb,q:d.litros,v:d.preco}];
+const sobra=d=>itensDe(d).reduce((a,i)=>a+Math.round(i.q*i.v*100),0)/100;
+const total=d=>Math.max(0,Math.round((sobra(d)-d.desc)*100)/100);
+function itensForm(){$('itens').innerHTML=itens.map((i,x)=>`<div class="it" data-x="${x}"><input data-k="n" list="prods" placeholder="Produto" value="${esc(i.n)}"><input data-k="q" type="number" min="0" step="any" placeholder="Qtd/L" value="${i.q}"><input data-k="v" type="number" min="0" step="any" placeholder="Preço" value="${i.v}"><button type="button" aria-label="Remover">×</button></div>`).join('')}
+const linha=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
+function ver(){
+ const d=ler(),quando=data||new Date().toLocaleString('pt-BR');
+ const corpo=`<div class="av">NOTA PROMISSÓRIA<br>COMPROVANTE DE VENDA</div><p class="c">CNPJ: ${esc(d.cnpj||'')}<br>I.E.: ${esc(d.ie||'')}<br><b>${esc(d.posto||'Nome do posto')}</b><br>${esc(d.end)}<br>${esc(d.cid||'')}<br>Não é documento fiscal<br>${quando}</p><hr>
+ <table><tr><th>DESCRIÇÃO</th><th>QTDE</th><th>PREÇO</th><th>TOTAL</th></tr>${itensDe(d).filter(i=>i.n||i.q).map(i=>`<tr><td>${esc(i.n)}</td><td>${(+i.q).toLocaleString('pt-BR',{maximumFractionDigits:3})}</td><td>${dec(i.v)}</td><td>${dec(i.q*i.v)}</td></tr>`).join('')}</table><hr>${linha('Subtotal',brl(sobra(d)))}${linha('Desconto',brl(+d.desc))}
+ <b>${linha('TOTAL',brl(total(d)))}</b>${linha('Pagamento',d.pg)}<hr>
+ ${linha('Placa',esc(d.placa.toUpperCase()))}${linha('KM',esc(d.km))} <p>Pagarei por esta nota promissória a ${esc(d.posto)}, CNPJ ${esc(d.cnpj)}, ou à sua ordem, a quantia de ${brl(total(d))} em moeda corrente, em ${esc(d.cid)}, ${d.venc?'no dia '+d.venc.split('-').reverse().join('/'):'à vista'}.</p><p>CLIENTE: ${esc(d.cli||'')}<br>CNPJ/CPF: ${esc(d.doc||'')}</p><p class="c">_______________________<br>Assinatura do cliente</p>`;
+ $('vias').innerHTML=['1ª via - Cliente','2ª via - Posto'].map(v=>`<div class="via">${corpo}<div class="c">${v}</div></div>`).join('');
+}
+function listar(){
+ const q=$('busca').value.toLowerCase();
+ const l=hist.map((h,i)=>({h,i,t:[h.data,h.cli,h.placa].filter(Boolean).join(' · ')})).filter(x=>x.t.toLowerCase().includes(q));
+ $('hist').innerHTML=l.map(x=>`<div style="display:flex;gap:6px"><button data-i="${x.i}">${esc(x.t)} · ${brl(total(x.h))}</button><button data-del="${x.i}" style="width:90px">Excluir</button></div>`).join('')||'<p>Nenhuma venda encontrada.</p>';
+}
+function gravar(){try{localStorage.setItem('abast',JSON.stringify(hist));return true}catch(e){alert('Não foi possível salvar neste navegador.');return false}}
+function salvar(){
+ const d=ler();if(!total(d))return;
+ data=data||new Date().toLocaleString('pt-BR');
+ const v={...d,data},j=JSON.stringify(v);
+ if(!hist.some(h=>JSON.stringify(h)===j)){hist.unshift(v);gravar()}
+ listar();ver();
+}
+$('f').oninput=e=>{const k=e.target.dataset.k;if(k)itens[e.target.parentNode.dataset.x][k]=e.target.value;data=null;ver()};
+$('add').onclick=()=>{itens.push(vazio());itensForm();data=null;ver()};
+$('itens').onclick=e=>{if(e.target.tagName==='BUTTON'){itens.splice(e.target.parentNode.dataset.x,1);itensForm();data=null;ver()}};
+$('salvar').onclick=salvar;
+$('busca').oninput=listar;
+$('imp').onclick=()=>{salvar();ver();window.print()};
+window.addEventListener('beforeprint',ver);
+setInterval(ver,15000);
+$('novo').onclick=()=>{K.slice(5,11).forEach(k=>$(k).value='');itens=[vazio()];itensForm();data=null;ver()};
+$('hist').onclick=e=>{const x=e.target.dataset.del;if(x!==undefined){if(confirm('Excluir esta venda?')){hist.splice(x,1);gravar();listar()}return}const h=hist[e.target.dataset.i];if(h){K.forEach(k=>$(k).value=h[k]||'');itens=itensDe(h).map(i=>({...i}));itensForm();data=h.data;ver()}};
+itens=[vazio()];itensForm();listar();ver();
+</script>
+</body>
+</html>
