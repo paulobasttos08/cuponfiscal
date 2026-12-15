@@ -19,6 +19,7 @@ button{cursor:pointer;font-weight:600;color:#0b6e5a;border-color:#0b6e5a}
 #hist{width:100%}#hist button{margin-top:6px;text-align:left;font-weight:400}
 .it{display:grid;grid-template-columns:1fr 70px 80px 36px;gap:6px;margin-bottom:6px}
 table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:right;padding:1px 0 1px 4px;vertical-align:top}th:first-child,td:first-child{text-align:left;padding-left:0;width:42%}
+.pl{display:grid;grid-template-columns:1fr 90px 36px;gap:6px;margin-bottom:5px;align-items:center}.pl span{font-size:13px;overflow-wrap:anywhere}
 #prev{overflow-x:auto}#prev table{font:12px system-ui;width:100%;border-collapse:collapse}#prev td,#prev th{border:1px solid #aabbb5;padding:3px 5px;text-align:left}#prev select{padding:3px}
 @media print{
 #cad{display:none!important}
@@ -43,7 +44,8 @@ main{display:block;padding:0;margin:0;max-width:none}
 <label class="w">Endereço<input id="end" value="ROD BR 242 020, SN - KM 577 5 - ÁREA RURAL DE BARREIRAS"></label>
 <label class="w">Cidade - UF<input id="cid" value="BARREIRAS - BA"></label>
 <div id="itens" class="w"></div>
-<button type="button" id="add" class="w">Adicionar produto</button>
+<select id="escolhe" class="w" aria-label="Produto cadastrado"></select>
+<button type="button" id="add" class="w">Adicionar produto em branco</button>
 <datalist id="prods"></datalist>
 <datalist id="clis"></datalist><datalist id="placas"></datalist>
 <label class="w">Cliente<input id="cli" list="clis" autocomplete="off"></label><label>CNPJ/CPF<input id="doc"></label>
@@ -60,11 +62,19 @@ main{display:block;padding:0;margin:0;max-width:none}
 <button type="button" id="modc">Baixar modelo de clientes</button><button type="button" id="modp">Baixar modelo de produtos</button>
 <button type="button" id="limc">Apagar clientes</button><button type="button" id="limp">Apagar produtos</button></div>
 <input type="file" id="arq" accept=".xlsx,.xls,.csv,.txt,.pdf" hidden>
+<div style="margin:8px 0"><b style="font-size:13px">Produtos e preços padrão</b>
+<div style="display:grid;grid-template-columns:1fr 90px 80px;gap:6px;margin:6px 0"><input id="pnome" placeholder="Ex.: Diesel S10"><input id="ppreco" type="number" min="0" step="any" placeholder="Preço"><button type="button" id="padd">Salvar</button></div>
+<div id="lprod"></div></div>
 <p id="cadinfo" style="font-size:13px"></p><div id="prev"></div></details>
 <button type="button" id="novo" class="w">Novo comprovante</button>
 </form>
 <div id="vias"></div>
-<div style="width:100%" id="histbox"><h2>Histórico de vendas</h2><input id="busca" placeholder="Buscar por cliente, placa ou data"><div id="hist"></div></div>
+<div style="width:100%" id="histbox"><h2>Histórico de vendas</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px"><button type="button" id="bkp">Baixar backup</button><button type="button" id="rst">Restaurar backup</button></div>
+<input type="file" id="bkparq" accept=".json,application/json" hidden>
+<p id="bkpinfo" style="font-size:13px;margin:0 0 8px"></p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px"><label>De<input type="date" id="xde"></label><label>Até<input type="date" id="xate"></label>
+<button type="button" id="xls" style="grid-column:1/-1">Exportar para Excel</button></div><input id="busca" placeholder="Buscar por cliente, placa ou data"><div id="hist"></div></div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -93,7 +103,7 @@ function ver(){
  <table><tr><th>DESCRIÇÃO</th><th>QTDE</th><th>PREÇO</th><th>TOTAL</th></tr>${itensDe(d).filter(i=>i.n||i.q).map(i=>`<tr><td>${esc(i.n)}</td><td>${(+i.q).toLocaleString('pt-BR',{maximumFractionDigits:3})}</td><td>${dec(i.v)}</td><td>${dec(i.q*i.v)}</td></tr>`).join('')}</table><hr>${linha('Subtotal',brl(sobra(d)))}${linha('Desconto',brl(+d.desc))}
  <b>${linha('TOTAL',brl(total(d)))}</b>${linha('Pagamento',d.pg)}<hr>
   <p>Pagarei por esta nota promissória a ${esc(d.posto)}, CNPJ ${esc(d.cnpj)}, ou à sua ordem, a quantia de ${brl(total(d))} em moeda corrente, em ${esc(d.cid)}, à vista.</p>${[['CLIENTE',d.cli],['CNPJ/CPF',d.doc]].filter(x=>x[1].trim()).map(x=>x[0]+': '+esc(x[1])).join('<br>').replace(/^(.+)$/,'<p>$1</p>')}${[['PLACA',d.placa.toUpperCase()],['KM',d.km]].filter(x=>x[1].trim()).map(x=>x[0]+': '+esc(x[1])).join('<br>').replace(/^(.+)$/,'<p>$1</p>')}<p class="c" style="margin-top:16mm">_______________________<br>Assinatura do cliente</p>`;
- $('vias').innerHTML=['1ª via - Cliente','2ª via - Posto'].map((v,i)=>`<div class="via v${i+1}">${corpo}<div class="c">${v}</div></div>`).join('');
+ $('vias').innerHTML=`<div class="via v1">${corpo}</div>`;
 }
 function listar(){
  const q=$('busca').value.toLowerCase();
@@ -133,8 +143,14 @@ function atualizaListas(){
  const nomes=[...new Set(produtos.map(p=>p.nome))];
  $('prods').innerHTML=nomes.map(n=>`<option value="${esc(n)}">`).join('');
  $('clis').innerHTML=clientes.map(c=>`<option value="${esc(c.nome)}">`).join('');
+ listaProd();
  const dc=quando('abast_clientes'),dp=quando('abast_produtos');
  $('cadinfo').innerHTML=`<b>Clientes:</b> ${clientes.length} cadastrado(s) · ${dc?'atualizado em '+dc:'nunca atualizado'}<br><b>Produtos:</b> ${produtos.length} cadastrado(s) · ${dp?'atualizado em '+dp:'nunca atualizado'}`;
+}
+function listaProd(){
+ const o=produtos.map((p,i)=>({p,i})).sort((a,b)=>a.p.nome.localeCompare(b.p.nome,'pt-BR'));
+ $('lprod').innerHTML=o.map(x=>`<div class="pl" data-i="${x.i}"><span>${esc(x.p.nome)}</span><input type="number" min="0" step="any" aria-label="Preço de ${esc(x.p.nome)}" value="${x.p.preco}"><button type="button" aria-label="Remover" data-rm="1">×</button></div>`).join('')||'<p style="font-size:13px;margin:0">Nenhum produto cadastrado.</p>';
+ $('escolhe').innerHTML='<option value="">+ Escolher produto cadastrado</option>'+o.map(x=>`<option value="${x.i}">${esc(x.p.nome)}${x.p.preco!==''?' — '+brl(+x.p.preco):''}</option>`).join('');
 }
 function placasDe(c){$('placas').innerHTML=(c&&c.placas||[]).map(x=>`<option value="${esc(x)}">`).join('')}
 function acharCliente(nome){const n=norm(nome);return n&&clientes.find(c=>norm(c.nome)===n)}
@@ -253,12 +269,77 @@ $('prev').onchange=e=>{if(e.target.dataset.c!==undefined&&imp){imp.papeis[+e.tar
 $('prev').onclick=e=>{if(e.target.id==='okimp')concluirImportacao();if(e.target.id==='cancimp'){imp=null;$('prev').innerHTML=''}};
 $('limc').onclick=()=>{if(confirm('Apagar todos os clientes cadastrados?')){clientes=[];gravarLS('abast_clientes',clientes);marca('abast_clientes');placasDe(null);atualizaListas()}};
 $('limp').onclick=()=>{if(confirm('Apagar todos os produtos cadastrados?')){produtos=[];gravarLS('abast_produtos',produtos);marca('abast_produtos');atualizaListas()}};
+const salvaProdutos=()=>{if(gravarLS('abast_produtos',produtos))marca('abast_produtos');atualizaListas()};
+$('padd').onclick=()=>{
+ const nome=$('pnome').value.trim();if(!nome){alert('Digite o nome do produto.');return}
+ const pr=paraNumero($('ppreco').value.replace('.',',')),preco=isNaN(pr)?'':pr;
+ const e=produtos.find(x=>norm(x.nome)===norm(nome));
+ if(e)e.preco=preco;else produtos.push({nome,preco});
+ $('pnome').value='';$('ppreco').value='';salvaProdutos();$('pnome').focus();
+};
+$('lprod').onchange=e=>{const l=e.target.closest('.pl');if(!l||e.target.tagName!=='INPUT')return;const pr=parseFloat(e.target.value);produtos[+l.dataset.i].preco=isNaN(pr)?'':pr;salvaProdutos()};
+$('lprod').onclick=e=>{if(e.target.dataset.rm){const l=e.target.closest('.pl');if(confirm('Remover "'+produtos[+l.dataset.i].nome+'" da lista?')){produtos.splice(+l.dataset.i,1);salvaProdutos()}}};
+$('escolhe').onchange=()=>{
+ const v=$('escolhe').value;if(v==='')return;const p=produtos[+v];
+ const ult=itens[itens.length-1];if(ult&&!ult.n&&!ult.q&&!ult.v)itens.pop();
+ itens.push({n:p.nome,q:'',v:p.preco});itensForm();$('escolhe').value='';data=null;ver();
+ const q=$('itens').querySelector('.it:last-child [data-k=q]');if(q)q.focus();
+};
 function baixarModelo(nome,linhas){
  const csv='\uFEFF'+linhas.map(l=>l.join(';')).join('\r\n')+'\r\n';
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 $('modc').onclick=()=>baixarModelo('modelo-clientes.csv',[['Nome','CNPJ/CPF','Placa'],['Transportadora Exemplo LTDA','12.345.678/0001-90','ABC1D23'],['Transportadora Exemplo LTDA','12.345.678/0001-90','QRS4T56'],['João da Silva','123.456.789-09','XYZ9K88']]);
 $('modp').onclick=()=>baixarModelo('modelo-produtos.csv',[['Produto','Preço'],['Diesel S10','6,49'],['Gasolina comum','6,19'],['Arla 32','4,50'],['Óleo lubrificante 1L','28,90']]);
+function infoBackup(){
+ let u='';try{u=localStorage.getItem('abast_backup_data')||''}catch(e){}
+ $('bkpinfo').textContent=u?'Último backup: '+u:'Nenhum backup feito ainda. Baixe um backup com frequência.';
+}
+$('bkp').onclick=()=>{
+ const dados={versao:1,gerado:new Date().toLocaleString('pt-BR'),seq,historico:hist,clientes,produtos};
+ const iso=new Date();const nome='backup-comprovantes-'+iso.getFullYear()+'-'+String(iso.getMonth()+1).padStart(2,'0')+'-'+String(iso.getDate()).padStart(2,'0')+'.json';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(dados)],{type:'application/json'}));a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ try{localStorage.setItem('abast_backup_data',new Date().toLocaleString('pt-BR'))}catch(e){}
+ infoBackup();
+};
+$('rst').onclick=()=>{$('bkparq').value='';$('bkparq').click()};
+$('bkparq').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const b=JSON.parse(await f.text());
+  if(!b||!Array.isArray(b.historico))throw new Error('Arquivo de backup inválido.');
+  if(!confirm('Restaurar backup de '+(b.gerado||'data desconhecida')+'?\n\nO histórico será mesclado (sem duplicar) e as listas de clientes e produtos serão substituídas pelas do backup.'))return;
+  const vistos=new Set(hist.map(h=>JSON.stringify(h)));let novos=0;
+  b.historico.forEach(h=>{if(!vistos.has(JSON.stringify(h))){hist.push(h);novos++}});
+  hist.sort((x,y)=>(y.num||0)-(x.num||0));
+  seq=Math.max(seq,b.seq||0,...hist.map(h=>h.num||0));
+  if(Array.isArray(b.clientes)){clientes=b.clientes;gravarLS('abast_clientes',clientes)}
+  if(Array.isArray(b.produtos)){produtos=b.produtos;gravarLS('abast_produtos',produtos)}
+  gravar();try{localStorage.setItem('abast_seq',seq)}catch(e){}
+  listar();atualizaListas();
+  alert('Backup restaurado. '+novos+' venda(s) adicionada(s) ao histórico.');
+ }catch(err){alert(err.message||'Não foi possível ler o backup.')}
+};
+const isoData=t=>{const m=/(\d{2})\/(\d{2})\/(\d{4})/.exec(t||'');return m?m[3]+'-'+m[2]+'-'+m[1]:''};
+const cel=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+const dinh=v=>(Math.round(v*100)/100).toFixed(2).replace('.',',');
+$('xls').onclick=()=>{
+ const de=$('xde').value,ate=$('xate').value;
+ const l=hist.filter(h=>{const d=isoData(h.data);return (!de||d>=de)&&(!ate||d<=ate)}).sort((a,b)=>(a.num||0)-(b.num||0));
+ if(!l.length){alert('Nenhuma venda no período escolhido.');return}
+ const linhas=[['Nº','Data','Hora','Cliente','CNPJ/CPF','Placa','KM','Produtos','Subtotal','Desconto','Total'].map(cel).join(';')];
+ let soma=0;
+ l.forEach(h=>{
+  const t=total(h);soma+=t;
+  const m=/(\d{2}:\d{2})/.exec(h.data||'');
+  const prods=itensDe(h).filter(i=>i.n||i.q).map(i=>(i.n||'')+' '+i.q+' x '+dinh(+i.v)).join(' | ');
+  linhas.push([fnum(h.num||0),(isoData(h.data)||'').split('-').reverse().join('/'),m?m[1]:'',h.cli||'',h.doc||'',(h.placa||'').toUpperCase(),h.km||'',prods,dinh(sobra(h)),dinh(+h.desc||0),dinh(t)].map(cel).join(';'));
+ });
+ linhas.push(['','','','','','','','TOTAL DO PERÍODO','','',dinh(soma)].map(cel).join(';'));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+linhas.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+ a.download='vendas-'+(de||'inicio')+'-a-'+(ate||'hoje')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+infoBackup();
 atualizaListas();
 
 itens=[vazio()];itensForm();listar();ver();
