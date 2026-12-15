@@ -44,7 +44,7 @@ main{display:block;padding:0;margin:0;max-width:none}
 <label class="w">Cidade - UF<input id="cid" value="BARREIRAS - BA"></label>
 <div id="itens" class="w"></div>
 <button type="button" id="add" class="w">Adicionar produto</button>
-<datalist id="prods"><option value="Diesel S10"><option value="Diesel S500"><option value="Gasolina comum"><option value="Gasolina aditivada"><option value="Etanol"><option value="Arla 32"><option value="Óleo lubrificante"><option value="Aditivo de radiador"><option value="Fluido de freio"><option value="Filtro de óleo"><option value="Filtro de combustível"><option value="Água mineral"><option value="Refrigerante"></datalist>
+<datalist id="prods"></datalist>
 <datalist id="clis"></datalist><datalist id="placas"></datalist>
 <label class="w">Cliente<input id="cli" list="clis" autocomplete="off"></label><label>CNPJ/CPF<input id="doc"></label>
 <label>Placa<input id="placa" maxlength="8" list="placas" autocomplete="off"></label>
@@ -128,10 +128,9 @@ let clientes=lerLS('abast_clientes'),produtos=lerLS('abast_produtos');
 const quando=k=>{try{return localStorage.getItem(k+'_data')||''}catch(e){return''}};
 const marca=k=>{try{localStorage.setItem(k+'_data',new Date().toLocaleString('pt-BR'))}catch(e){}};
 const gravarLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('Não foi possível salvar neste navegador (espaço cheio ou bloqueado).');return false}};
-const PADRAO=['Diesel S10','Diesel S500','Gasolina comum','Gasolina aditivada','Etanol','Arla 32','Óleo lubrificante','Aditivo de radiador','Fluido de freio','Filtro de óleo','Filtro de combustível','Água mineral','Refrigerante'];
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function atualizaListas(){
- const nomes=[...new Set([...produtos.map(p=>p.nome),...PADRAO])];
+ const nomes=[...new Set(produtos.map(p=>p.nome))];
  $('prods').innerHTML=nomes.map(n=>`<option value="${esc(n)}">`).join('');
  $('clis').innerHTML=clientes.map(c=>`<option value="${esc(c.nome)}">`).join('');
  const dc=quando('abast_clientes'),dp=quando('abast_produtos');
