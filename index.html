@@ -54,9 +54,10 @@ main{display:block;padding:0;margin:0;max-width:none}
 <button type="button" id="salvar">Salvar no histórico</button>
 <button type="button" id="imp">Imprimir</button>
 <details class="w" id="cad"><summary><b>Cadastros: importar clientes e produtos</b></summary>
-<p style="font-size:13px;margin:6px 0">Arquivos aceitos: Excel (.xlsx, .xls), CSV ou PDF com texto. Os dados ficam salvos neste navegador.</p>
+<p style="font-size:13px;margin:6px 0">Arquivos aceitos: Excel (.xlsx, .xls), CSV ou PDF com texto. Baixe o modelo, abra no Excel, preencha e importe. Os dados ficam salvos neste navegador.</p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
 <button type="button" id="impc">Importar clientes</button><button type="button" id="impp">Importar produtos</button>
+<button type="button" id="modc">Baixar modelo de clientes</button><button type="button" id="modp">Baixar modelo de produtos</button>
 <button type="button" id="limc">Apagar clientes</button><button type="button" id="limp">Apagar produtos</button></div>
 <input type="file" id="arq" accept=".xlsx,.xls,.csv,.txt,.pdf" hidden>
 <p id="cadinfo" style="font-size:13px"></p><div id="prev"></div></details>
@@ -72,9 +73,14 @@ const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const dec=v=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:3});
 const num=v=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let hist=[],data=null,itens=[];
+let hist=[],data=null,itens=[],numAtual=null,seq=0;
 const vazio=()=>({n:'',q:'',v:''});
 try{hist=JSON.parse(localStorage.getItem('abast'))||[]}catch(e){}
+try{seq=parseInt(localStorage.getItem('abast_seq'))||0}catch(e){}
+seq=Math.max(seq,...hist.map(h=>h.num||0));
+{let mudou=false;for(let i=hist.length-1;i>=0;i--)if(!hist[i].num){hist[i].num=++seq;mudou=true}
+ if(mudou)try{localStorage.setItem('abast',JSON.stringify(hist));localStorage.setItem('abast_seq',seq)}catch(e){}}
+const fnum=n=>String(n).padStart(6,'0');
 const ler=()=>({...Object.fromEntries(K.map(k=>[k,$(k).value])),itens:itens.map(i=>({...i}))});
 const itensDe=d=>d.itens||[{n:d.comb,q:d.litros,v:d.preco}];
 const sobra=d=>itensDe(d).reduce((a,i)=>a+Math.round(i.q*i.v*100),0)/100;
@@ -83,7 +89,7 @@ function itensForm(){$('itens').innerHTML=itens.map((i,x)=>`<div class="it" data
 const linha=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 function ver(){
  const d=ler(),quando=data||new Date().toLocaleString('pt-BR');
- const corpo=`<div class="av">NOTA PROMISSÓRIA<br>COMPROVANTE DE VENDA</div><p class="c">CNPJ: ${esc(d.cnpj||'')}<br>I.E.: ${esc(d.ie||'')}<br><b>${esc(d.posto||'Nome do posto')}</b><br>${esc(d.end)}<br>${esc(d.cid||'')}<br>Não é documento fiscal<br>${quando}</p><hr>
+ const corpo=`<div class="av">NOTA PROMISSÓRIA<br>COMPROVANTE DE VENDA</div><p class="c">CNPJ: ${esc(d.cnpj||'')}<br>I.E.: ${esc(d.ie||'')}<br><b>${esc(d.posto||'Nome do posto')}</b><br>${esc(d.end)}<br>${esc(d.cid||'')}<br>Não é documento fiscal<br>${quando}<br><b>Nº ${fnum(data?numAtual:seq+1)}</b></p><hr>
  <table><tr><th>DESCRIÇÃO</th><th>QTDE</th><th>PREÇO</th><th>TOTAL</th></tr>${itensDe(d).filter(i=>i.n||i.q).map(i=>`<tr><td>${esc(i.n)}</td><td>${(+i.q).toLocaleString('pt-BR',{maximumFractionDigits:3})}</td><td>${dec(i.v)}</td><td>${dec(i.q*i.v)}</td></tr>`).join('')}</table><hr>${linha('Subtotal',brl(sobra(d)))}${linha('Desconto',brl(+d.desc))}
  <b>${linha('TOTAL',brl(total(d)))}</b>${linha('Pagamento',d.pg)}<hr>
   <p>Pagarei por esta nota promissória a ${esc(d.posto)}, CNPJ ${esc(d.cnpj)}, ou à sua ordem, a quantia de ${brl(total(d))} em moeda corrente, em ${esc(d.cid)}, à vista.</p>${[['CLIENTE',d.cli],['CNPJ/CPF',d.doc]].filter(x=>x[1].trim()).map(x=>x[0]+': '+esc(x[1])).join('<br>').replace(/^(.+)$/,'<p>$1</p>')}${[['PLACA',d.placa.toUpperCase()],['KM',d.km]].filter(x=>x[1].trim()).map(x=>x[0]+': '+esc(x[1])).join('<br>').replace(/^(.+)$/,'<p>$1</p>')}<p class="c" style="margin-top:16mm">_______________________<br>Assinatura do cliente</p>`;
@@ -91,14 +97,14 @@ function ver(){
 }
 function listar(){
  const q=$('busca').value.toLowerCase();
- const l=hist.map((h,i)=>({h,i,t:[h.data,h.cli,h.placa].filter(Boolean).join(' · ')})).filter(x=>x.t.toLowerCase().includes(q));
+ const l=hist.map((h,i)=>({h,i,t:['Nº '+fnum(h.num||0),h.data,h.cli,h.placa].filter(Boolean).join(' · ')})).filter(x=>x.t.toLowerCase().includes(q));
  $('hist').innerHTML=l.map(x=>`<div style="display:flex;gap:6px"><button data-i="${x.i}">${esc(x.t)} · ${brl(total(x.h))}</button><button data-del="${x.i}" style="width:90px">Excluir</button></div>`).join('')||'<p>Nenhuma venda encontrada.</p>';
 }
 function gravar(){try{localStorage.setItem('abast',JSON.stringify(hist));return true}catch(e){alert('Não foi possível salvar neste navegador.');return false}}
 function salvar(){
  const d=ler();if(!total(d))return;
- data=data||new Date().toLocaleString('pt-BR');
- const v={...d,data},j=JSON.stringify(v);
+ if(!data){data=new Date().toLocaleString('pt-BR');numAtual=++seq;try{localStorage.setItem('abast_seq',seq)}catch(e){}}
+ const v={...d,data,num:numAtual},j=JSON.stringify(v);
  if(!hist.some(h=>JSON.stringify(h)===j)){hist.unshift(v);gravar()}
  listar();ver();
 }
@@ -114,7 +120,7 @@ $('busca').oninput=listar;
 $('imp').onclick=()=>{salvar();ver();window.print()};
 setInterval(ver,15000);
 $('novo').onclick=()=>{K.slice(5,10).forEach(k=>$(k).value='');itens=[vazio()];itensForm();data=null;ver()};
-$('hist').onclick=e=>{const x=e.target.dataset.del;if(x!==undefined){if(confirm('Excluir esta venda?')){hist.splice(x,1);gravar();listar()}return}const h=hist[e.target.dataset.i];if(h){K.forEach(k=>$(k).value=h[k]||'');itens=itensDe(h).map(i=>({...i}));itensForm();data=h.data;ver()}};
+$('hist').onclick=e=>{const x=e.target.dataset.del;if(x!==undefined){if(confirm('Excluir esta venda?')){hist.splice(x,1);gravar();listar()}return}const h=hist[e.target.dataset.i];if(h){K.forEach(k=>$(k).value=h[k]||'');itens=itensDe(h).map(i=>({...i}));itensForm();data=h.data;numAtual=h.num;ver()}};
 
 /* ===== Cadastros: clientes e produtos ===== */
 const lerLS=(k)=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
@@ -248,6 +254,12 @@ $('prev').onchange=e=>{if(e.target.dataset.c!==undefined&&imp){imp.papeis[+e.tar
 $('prev').onclick=e=>{if(e.target.id==='okimp')concluirImportacao();if(e.target.id==='cancimp'){imp=null;$('prev').innerHTML=''}};
 $('limc').onclick=()=>{if(confirm('Apagar todos os clientes cadastrados?')){clientes=[];gravarLS('abast_clientes',clientes);marca('abast_clientes');placasDe(null);atualizaListas()}};
 $('limp').onclick=()=>{if(confirm('Apagar todos os produtos cadastrados?')){produtos=[];gravarLS('abast_produtos',produtos);marca('abast_produtos');atualizaListas()}};
+function baixarModelo(nome,linhas){
+ const csv='\uFEFF'+linhas.map(l=>l.join(';')).join('\r\n')+'\r\n';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$('modc').onclick=()=>baixarModelo('modelo-clientes.csv',[['Nome','CNPJ/CPF','Placa'],['Transportadora Exemplo LTDA','12.345.678/0001-90','ABC1D23'],['Transportadora Exemplo LTDA','12.345.678/0001-90','QRS4T56'],['João da Silva','123.456.789-09','XYZ9K88']]);
+$('modp').onclick=()=>baixarModelo('modelo-produtos.csv',[['Produto','Preço'],['Diesel S10','6,49'],['Gasolina comum','6,19'],['Arla 32','4,50'],['Óleo lubrificante 1L','28,90']]);
 atualizaListas();
 
 itens=[vazio()];itensForm();listar();ver();
