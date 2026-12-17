@@ -2,29 +2,29 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=1100">
 <meta name="color-scheme" content="light dark">
 <title>Comprovante de Abastecimento</title>
 <style>
 :root{--bg:#eef3f1;--card:#fff;--ink:#12201c;--mut:#5b6e68;--line:#d6e0dc;--acc:#0b7a62;--acc2:#095f4d;--on:#fff;--r:16px}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1513;--card:#16221f;--ink:#e8f1ee;--mut:#9bb0a9;--line:#2a3b36;--acc:#2fbf9b;--acc2:#4fd3b1;--on:#06241c}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:1000px;margin:auto;padding:18px 16px 24px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
-form{flex:1 1 400px;display:flex;flex-direction:column;gap:14px;min-width:0}
+body{margin:0;min-width:1040px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1240px;min-width:1000px;margin:auto;padding:20px 24px 28px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+form{flex:1 1 400px;display:flex;flex-direction:column;gap:16px;min-width:0}
 h1{margin:0;font-size:23px;font-weight:800;letter-spacing:-.02em}
 h1::before{content:"⛽";margin-right:8px}
 h2{margin:0 0 10px;font-size:17px}
 .w{width:100%}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:0 1px 3px #0000000f,0 6px 18px #0000000a}
-.card>h3{margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 1px 3px #0000000f,0 6px 18px #0000000a}
+.card>h3{margin:0 0 14px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
 details.card>summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
 details.card>summary::after{content:"▾";color:var(--mut);transition:.2s}details.card[open]>summary::after{transform:rotate(180deg)}
 details.card>summary::-webkit-details-marker{display:none}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g .w{grid-column:1/-1}
-label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mut)}
+label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
 input,select,button{font:inherit;min-width:0;width:100%}
-input,select{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:15px;transition:border-color .15s,box-shadow .15s}
+input,select{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
 button{padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;transition:transform .08s,border-color .15s,background .15s}
 button:hover{border-color:var(--acc);color:var(--acc)}button:active{transform:scale(.97)}
@@ -49,23 +49,34 @@ textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-m
 .ckg{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.ck{display:flex!important;flex-direction:row;gap:8px;align-items:center;font-size:14px;font-weight:500;color:var(--ink)}
 input[type=checkbox]{width:18px;height:18px;flex:0 0 auto;accent-color:var(--acc);padding:0}
 .dica{font-size:12.5px;color:var(--mut);margin:0}
+#novo{padding:9px 14px}
+kbd{font:600 11px system-ui,sans-serif;border:1px solid currentColor;border-radius:6px;padding:1px 6px;margin-left:6px;opacity:.7;vertical-align:middle;text-transform:none;letter-spacing:0}
+.blk+.blk{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.sub{display:flex;align-items:center;gap:8px}
+.tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}.tag:empty{display:none}.tag.novo{background:color-mix(in srgb,#e67e22 18%,transparent);color:#c0610f}
+.acao{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.acao .mini{padding:7px 14px!important;font-size:13px!important}.zapb{color:var(--acc);border-color:var(--acc)!important}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .abas{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;position:sticky;top:8px;z-index:6;box-shadow:0 4px 14px #0000000d}
 .abas button{border:0;background:none;padding:10px 4px;border-radius:10px;font-size:13px}.abas button.on{background:var(--acc);color:var(--on)}.abas button.on:hover{color:var(--on)}
 body.t-venda .pc,body.t-venda .ph,body.t-venda .pf{display:none}
+body.t-venda #vias{display:none}
+body.t-venda form{max-width:1240px;margin-inline:auto}
 body.t-cfg .pv,body.t-cfg .pc,body.t-cfg .ph{display:none}
 body.t-hist .pv,body.t-hist .pc,body.t-hist .pf,body.t-hist #vias{display:none}
 body.t-cad .pv,body.t-cad .ph,body.t-cad .pf,body.t-cad #vias{display:none}
 .topo{display:flex;justify-content:space-between;align-items:center;gap:10px}.topo button{width:auto;flex:0 0 auto;padding:8px 12px;font-size:13px}
 .bar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 -4px 20px #0000001a}
 .bar button{width:auto;flex:0 0 auto}.bar button.pri{padding-inline:22px}
-.tot{flex:1;display:grid;line-height:1.1}.tot small{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}.tot b{font-size:22px;letter-spacing:-.02em}
+.tot{flex:1;display:grid;line-height:1.1}.tot small{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}.tot b{font-size:27px;letter-spacing:-.02em}
 #vias{flex:0 1 340px;margin:0 auto;padding:18px 14px 6px;background:color-mix(in srgb,var(--ink) 7%,var(--bg));border:1px dashed var(--line);border-radius:var(--r)}
-@media(max-width:520px){#escolhe,#add{grid-column:1/-1}}
 @media(min-width:900px){#vias{position:sticky;top:16px}}
 #histbox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:0 1px 3px #0000000f}
 #hist button{margin-top:6px;text-align:left;font-weight:500;font-size:14px}
 #hist button[data-del]{text-align:center;color:#c0392b}
-.it{display:grid;grid-template-columns:1fr 74px 90px 40px;gap:8px;margin-bottom:8px}
+.it{display:grid;grid-template-columns:1fr 100px 92px 84px 38px;gap:8px;margin-bottom:8px;align-items:center}
+.ith{margin-bottom:2px}.ith span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:700}
+.lt{text-align:right;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.col{display:flex;flex-direction:column;gap:16px}
 .it button{padding:0;color:var(--mut)}
 .pl{display:grid;grid-template-columns:1fr 90px 40px;gap:8px;margin-bottom:6px;align-items:center}.pl span{font-size:14px;overflow-wrap:anywhere}
 #prev{overflow-x:auto}#prev table{font:12px system-ui;width:100%;border-collapse:collapse}#prev td,#prev th{border:1px solid var(--line);padding:4px 6px;text-align:left}#prev select{padding:4px}
@@ -93,7 +104,7 @@ main{display:block;padding:0;margin:0;max-width:none}
 <form id="f" onsubmit="return false">
 <div class="topo"><h1>Comprovante de abastecimento</h1></div>
 <nav class="abas" aria-label="Seções"><button type="button" data-t="venda" class="on">Nova venda</button><button type="button" data-t="hist">Histórico <span id="nh"></span></button><button type="button" data-t="cad">Cadastros</button><button type="button" data-t="cfg">Cupom</button></nav>
-<button type="button" id="novo" class="pv pri">+ Novo comprovante</button>
+<button type="button" id="novo" class="pv pri">+ Novo comprovante <kbd>F2</kbd></button>
 <details class="card pf" id="dadosposto" open><summary>Dados do posto</summary><div class="g" style="margin-top:12px">
 <label>CNPJ<input id="cnpj" value="40.605.115/0003-96"></label><label>I.E.<input id="ie" value="68690393"></label>
 <label class="w">Nome do posto<input id="posto" value="POSTO MACAUBENSE LTDA"></label>
@@ -119,25 +130,32 @@ main{display:block;padding:0;margin:0;max-width:none}
 <label>Espaço da assinatura (mm)<input type="number" min="5" max="40" data-cf="assmm"></label>
 <label class="ck" style="align-self:end"><input type="checkbox" data-cf="forte">Letra em negrito (mais escura)</label></div></section>
 <button type="button" id="cfgreset" class="pf">Restaurar padrão do cupom</button>
-<section class="card pv"><h3>Produtos</h3>
-<div id="itens"></div>
-<div class="g"><select id="escolhe" aria-label="Produto cadastrado"></select><button type="button" id="add">+ Em branco</button></div>
-<datalist id="prods"></datalist><datalist id="clis"></datalist><datalist id="placas"></datalist></section>
+<div class="duas pv">
 <section class="card pv"><h3>Cliente e veículo <button type="button" id="limcli" class="mini">Limpar</button></h3>
-<div class="sub">Cliente</div>
-<div class="g"><label class="w">Nome<input id="cli" list="clis" autocomplete="off" placeholder="Consumidor padrão"></label>
-<label class="w">CNPJ/CPF<input id="doc" inputmode="numeric" autocomplete="off" placeholder="Somente números"></label>
-<label class="w">Telefone / WhatsApp<input id="tel" type="tel" inputmode="tel" autocomplete="off" placeholder="(77) 99999-9999"></label></div>
-<button type="button" id="zap" class="w" style="margin-top:10px">Enviar comprovante pelo WhatsApp</button>
-<div class="sub">Veículo</div>
+<div class="blk"><div class="sub">👤 Cliente <span id="cstat" class="tag"></span></div>
+<div class="g"><label class="w">Nome <kbd>F4</kbd><input id="cli" list="clis" autocomplete="off" placeholder="Consumidor padrão"></label>
+<label>CNPJ/CPF<input id="doc" inputmode="numeric" autocomplete="off" placeholder="Somente números"></label>
+<label>Telefone / WhatsApp<input id="tel" type="tel" inputmode="tel" autocomplete="off" placeholder="(77) 99999-9999"></label></div>
+<div class="acao"><button type="button" id="cliSalvar" class="mini" hidden>Salvar cliente nos cadastros</button><button type="button" id="zap" class="mini zapb">📲 Enviar pelo WhatsApp</button></div></div>
+<div class="blk"><div class="sub">🚚 Veículo</div>
 <div class="g"><label>Placa<input id="placa" maxlength="8" list="placas" autocomplete="off" placeholder="ABC1D23" style="text-transform:uppercase"></label>
 <label>KM<input id="km" type="number" inputmode="numeric" min="0" placeholder="0"></label></div>
-<div id="pchips" class="chips"></div></section>
+<div id="pchips" class="chips"></div></div></section>
+<div class="col">
+<section class="card pv"><h3>Produtos</h3>
+<div id="itens"></div>
+<div class="g"><select id="escolhe" aria-label="Produto cadastrado"></select><button type="button" id="add">+ Em branco <kbd>F8</kbd></button></div>
+<datalist id="prods"></datalist><datalist id="clis"></datalist><datalist id="placas"></datalist></section>
 <section class="card pv"><h3>Pagamento</h3><div class="g">
 <label>Desconto (R$)<input id="desc" type="number" step="0.01" min="0"></label>
 <label>Forma de pagamento<select id="pg"><option>Dinheiro</option><option>Pix</option><option>Débito</option><option>Crédito</option><option>A prazo</option></select></label></div></section>
+</div>
+</div>
+
+
+<p class="dica pv" style="text-align:center;margin:0">Atalhos: <b>F2</b> novo comprovante · <b>F4</b> cliente · <b>F8</b> adicionar produto · <b>F10</b> imprimir · <b>Esc</b> limpa o campo</p>
 <div class="bar pv"><div class="tot"><small id="totl">Total</small><b id="tot">R$ 0,00</b></div>
-<button type="button" id="salvar">Salvar</button><button type="button" id="imp" class="pri">Imprimir</button></div>
+<button type="button" id="salvar">Salvar</button><button type="button" id="imp" class="pri">Imprimir <kbd>F10</kbd></button></div>
 <details class="card pc" id="cad" open><summary><b>Cadastros: importar clientes e produtos</b></summary>
 <p style="font-size:13px;margin:6px 0">Arquivos aceitos: Excel (.xlsx, .xls), CSV ou PDF com texto. Baixe o modelo, abra no Excel, preencha e importe. Os dados ficam salvos neste navegador.</p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
@@ -185,11 +203,16 @@ const ler=()=>({...Object.fromEntries(K.map(k=>[k,$(k).value])),itens:itens.map(
 const itensDe=d=>d.itens||[{n:d.comb,q:d.litros,v:d.preco}];
 const sobra=d=>itensDe(d).reduce((a,i)=>a+Math.round(i.q*i.v*100),0)/100;
 const total=d=>Math.max(0,Math.round((sobra(d)-d.desc)*100)/100);
-function itensForm(){$('itens').innerHTML=itens.map((i,x)=>`<div class="it" data-x="${x}"><input data-k="n" list="prods" placeholder="Produto" value="${esc(i.n)}"><input data-k="q" type="number" min="0" step="any" placeholder="Qtd" value="${i.q}"><input data-k="v" type="number" min="0" step="any" placeholder="Preço" value="${i.v}"><button type="button" aria-label="Remover">×</button></div>`).join('')}
+function itensForm(){$('itens').innerHTML='<div class="it ith"><span>Produto</span><span>Qtd</span><span>Preço</span><span>Total</span><span></span></div>'+itens.map((i,x)=>`<div class="it" data-x="${x}"><input data-k="n" list="prods" placeholder="Produto" value="${esc(i.n)}"><input data-k="q" type="number" min="0" step="any" placeholder="Qtd" value="${i.q}"><input data-k="v" type="number" min="0" step="any" placeholder="Preço" value="${i.v}"><output class="lt"></output><button type="button" aria-label="Remover">×</button></div>`).join('')}
 const linha=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 const CFD={t1:'NOTA PROMISSÓRIA',t2:'COMPROVANTE DE VENDA',topo:'',rodape:'',promTxt:'Pagarei por esta nota promissória a {posto}, CNPJ {cnpj}, ou à sua ordem, a quantia de {valor} em moeda corrente, em {cidade}, à vista.',larg:'80',fs:'12',forte:true,assmm:16,cnpj:true,end:true,data:true,num:true,itens:true,sub:true,pg:true,cli:true,veic:true,ass:true,prom:true};
 let CF={...CFD};try{CF={...CFD,...JSON.parse(localStorage.getItem('abast_cfg')||'{}')}}catch(e){}
 function ver(){
+ {const nm=$('cli').value.trim(),c=acharCliente(nm),pl=$('placa').value.trim().toUpperCase(),dg=x=>String(x||'').replace(/\D/g,'');
+  $('cstat').textContent=nm?(c?'✓ cadastrado':'novo cliente'):'';$('cstat').className='tag'+(nm&&!c?' novo':'');
+  const falta=nm&&(!c||($('doc').value.trim()&&!c.doc)||($('tel').value.trim()&&dg(c.tel)!==dg($('tel').value))||(pl&&!(c.placas||[]).includes(pl)));
+  $('cliSalvar').hidden=!falta;$('cliSalvar').textContent=c?'Atualizar cadastro do cliente':'Salvar cliente nos cadastros'}
+ document.querySelectorAll('#itens .it[data-x]').forEach(r=>{const i=itens[+r.dataset.x],o=r.querySelector('.lt');if(i&&o)o.textContent=(+i.q&&+i.v)?d2(i.q*i.v):''});
  const d=ler(),quando=data||new Date().toLocaleString('pt-BR'),nl=t=>esc(t).replace(/\n/g,'<br>'),P=[];
  if(CF.t1||CF.t2)P.push(`<div class="av">${esc(CF.t1)}${CF.t2?'<br>'+esc(CF.t2):''}</div>`);
  if(CF.topo.trim())P.push(`<p class="c">${nl(CF.topo)}</p>`);
@@ -480,6 +503,31 @@ function aba(t){document.body.classList.remove('t-venda','t-hist','t-cad');docum
  document.querySelectorAll('.abas button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));scrollTo({top:0})}
 document.querySelector('.abas').onclick=e=>{const b=e.target.closest('button');if(b)aba(b.dataset.t)};
 aba('venda');
+function novaLinha(){const u=itens[itens.length-1];if(!u||u.n||u.q||u.v)$('add').click();
+ const n=$('itens').querySelector('.it:last-child [data-k=n]');if(n)n.focus()}
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ const k=e.key;
+ if(k==='Escape'){const a=document.activeElement;
+  if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&!['checkbox','file','button'].includes(a.type)){
+   if(a.value){a.value='';a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}))}else a.blur();
+   e.preventDefault()}
+  return}
+ if(!['F2','F4','F8','F10'].includes(k))return;
+ e.preventDefault();
+ if(!document.body.classList.contains('t-venda'))aba('venda');
+ if(k==='F2')$('novo').click();
+ else if(k==='F4'){$('cli').focus();$('cli').select()}
+ else if(k==='F8')novaLinha();
+ else if(k==='F10')$('imp').click();
+});
+$('cliSalvar').onclick=()=>{
+ const nome=$('cli').value.trim();if(!nome)return;let c=acharCliente(nome);
+ const doc=$('doc').value.trim(),tel=$('tel').value.trim(),pl=$('placa').value.trim().toUpperCase();
+ if(!c){c={nome,doc,tel,placas:[]};clientes.push(c)}else{if(doc&&!c.doc)c.doc=doc;if(tel)c.tel=tel;c.placas=c.placas||[]}
+ if(pl&&!c.placas.includes(pl))c.placas.push(pl);
+ if(gravarLS('abast_clientes',clientes))marca('abast_clientes');
+ atualizaListas();placasDe(c);ver();aviso('Cliente "'+nome+'" salvo nos cadastros.')};
 function baixarModelo(nome,linhas){
  const csv='\uFEFF'+linhas.map(l=>l.join(';')).join('\r\n')+'\r\n';
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
